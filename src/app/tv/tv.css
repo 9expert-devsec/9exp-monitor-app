@@ -48,6 +48,41 @@
     0 0 4px var(--surface-page);
 }
 
+/* ---- TUNING (temporary, round 12): card hover, only with ?hover=on ------------------- */
+/* Real pointers only — the TV never matches. Issue tiles keep their glow (layered). */
+@media (hover: hover) and (pointer: fine) {
+  .tv-root[data-hover='on'] :is(.tv-tile, .tv-banner, .tv-heat-card, .tv-rail, .tv-ticker) {
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    transition:
+      transform 150ms ease-out,
+      box-shadow 150ms ease-out,
+      outline-color 150ms ease-out;
+  }
+  .tv-root[data-hover='on'] :is(.tv-tile, .tv-banner, .tv-heat-card, .tv-rail, .tv-ticker):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+    outline-color: rgb(72 176 255 / 0.4);
+  }
+  .tv-root[data-hover='on'] .tv-tile[data-status='down']:hover {
+    outline-color: transparent;
+    box-shadow:
+      0 12px 32px rgb(0 0 0 / 0.45),
+      0 0 28px color-mix(in srgb, var(--status-down) 35%, transparent);
+  }
+  .tv-root[data-hover='on'] .tv-tile[data-status='degraded']:hover {
+    outline-color: transparent;
+    box-shadow:
+      0 12px 32px rgb(0 0 0 / 0.45),
+      0 0 28px color-mix(in srgb, var(--status-degraded) 35%, transparent);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  .tv-root[data-hover='on'] :is(.tv-tile, .tv-banner, .tv-heat-card, .tv-rail, .tv-ticker):hover {
+    transform: none;
+  }
+}
+
 .tv-shift {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto auto;

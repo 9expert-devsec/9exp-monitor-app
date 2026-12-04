@@ -31,6 +31,7 @@ import { SiteLogoSlot } from '@/components/site-logo-slot'
 import { StatusDot } from '@/components/status-dot'
 import { StatusHeatmap, type HeatRow } from '@/components/tv/status-heatmap'
 import { TvBackground } from '@/components/tv/tv-background'
+import { TvTuningPanel } from '@/components/tv/tv-tuning-panel' // TUNING (temporary, round 12)
 import { hostOf } from '@/lib/format'
 import { CHECKER_NEVER_RAN_MESSAGE, CHECKER_STALLED_MESSAGE, slowPageShortMessage } from '@/lib/messages'
 import { STATUS_COLOR, STATUS_LABEL, STATUS_SOFT, displayStatusOf, isStale } from '@/lib/status'
@@ -53,6 +54,7 @@ import {
   type TvLayout,
 } from '@/lib/tv'
 import type { TvData } from '@/lib/tv-data'
+import { pageColorOf, tuningSearch, TV_TUNING_DEFAULTS, type TvTuning } from '@/lib/tv-tuning' // TUNING (temporary, round 12)
 import type { DisplayStatus } from '@/lib/types'
 
 const REFRESH_MS = 30_000
@@ -105,14 +107,22 @@ function SslPill({ warning, compact = false }: { warning: SslWarning; compact?: 
 export function TvWall({
   initial,
   autoRefresh = true,
-  background = null,
+  tuning: initialTuning = TV_TUNING_DEFAULTS,
 }: {
   initial: TvData
   autoRefresh?: boolean
-  /** Optional background layer, from `/tv?bg=glitch`. */
-  background?: 'glitch' | null
+  // TUNING (temporary, round 12): background on/off plus the tuning parameters; defaults = round 11b.
+  tuning?: TvTuning
 }) {
   const [data, setData] = useState(initial)
+  // TUNING (temporary, round 12): live-editable from the ?tune=1 panel; the URL follows via replaceState.
+  const [tuning, setTuning] = useState(initialTuning)
+  const updateTuning = (next: TvTuning) => {
+    setTuning(next)
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${tuningSearch(next)}`)
+  }
+  const pageColor = pageColorOf(tuning)
+  const pageStyle = pageColor ? ({ '--surface-page': pageColor } as CSSProperties) : undefined
   const [connectionLost, setConnectionLost] = useState(false)
   const [flash, setFlash] = useState<Change>(NO_CHANGE)
   const [feedChange, setFeedChange] = useState<Change>(NO_CHANGE)
@@ -341,11 +351,13 @@ export function TvWall({
   return (
     <>
       {/* Optional background; steps aside (fades out, unmounts) while any site is down or degraded. */}
-      <TvBackground enabled={background === 'glitch'} calm={counts.down === 0 && counts.degraded === 0} />
+      <TvBackground enabled={tuning.bg} calm={counts.down === 0 && counts.degraded === 0} tuning={tuning} style={pageStyle} />
       <div
         ref={rootRef}
         className={`tv-root ${pointerActive ? '' : 'tv-hide-cursor'}`}
-        data-bg={background ?? undefined}
+        data-bg={tuning.bg ? 'glitch' : undefined}
+        data-hover={tuning.hover ? 'on' : undefined /* TUNING (temporary, round 12) */}
+        style={pageStyle}
         onPointerMove={onPointerMove}
       >
         <div ref={shiftRef} className="tv-shift">
@@ -525,6 +537,9 @@ export function TvWall({
           </footer>
         </div>
       </div>
+
+      {/* TUNING (temporary, round 12) */}
+      {tuning.tune && <TvTuningPanel value={tuning} onChange={updateTuning} />}
 
       <MobileView
         data={data}
