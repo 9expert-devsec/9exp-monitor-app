@@ -21,7 +21,7 @@ import {
   type SiteFieldErrors,
 } from '@/lib/site-form'
 import { LOGO_BUCKET, LOGO_MAX_BYTES, validateLogoFile } from '@/lib/site-logo'
-import { siteLogoOf } from '@/lib/site-logo-url'
+import { siteLogoOf, type SiteLogo } from '@/lib/site-logo-url'
 import { serviceClient } from '@/lib/supabase/server'
 import type { Site } from '@/lib/types'
 
@@ -370,24 +370,26 @@ export async function testConnectionAction(formData: FormData): Promise<TestConn
 
 // --- Logo (round 10) ---------------------------------------------------------
 
-export type LogoResult = { ok: true; url: string | null; mono: boolean } | { ok: false; error: string }
+export type LogoResult = ({ ok: true } & SiteLogo) | { ok: false; error: string }
 
 const LOGO_NEEDS_MIGRATION = 'Logos need the database update first (migration 20261126140000_site_logos.sql).'
+const PLATE_NEEDS_MIGRATION = 'The white plate needs the database update first (migration 20261204100000_site_logo_plate.sql).'
 
-type LogoRow = Pick<Site, 'id' | 'slug' | 'logo_path' | 'logo_mono'>
+type LogoRow = Pick<Site, 'id' | 'slug' | 'logo_path' | 'logo_mono' | 'logo_plate'>
 
-/** The site's current logo columns; a missing column (migration not applied) → a clear error. */
+/**
+ * The site's row. Read with `*` so it works whichever logo migrations are
+ * applied; a column that is still missing comes back undefined and is
+ * reported as a clear "needs the database update" message (and logged once).
+ */
 async function loadLogoRow(id: string): Promise<{ ok: true; row: LogoRow } | { ok: false; error: string }> {
-  const { data, error } = await serviceClient()
-    .from('monitored_sites')
-    .select('id, slug, logo_path, logo_mono')
-    .eq('id', id)
-    .maybeSingle<LogoRow>()
-  if (error) {
-    console.error('[logo] could not read logo columns:', error.message)
-    return { ok: false, error: /logo_/.test(error.message) ? LOGO_NEEDS_MIGRATION : error.message }
-  }
+  const { data, error } = await serviceClient().from('monitored_sites').select('*').eq('id', id).maybeSingle<Site>()
+  if (error) return { ok: false, error: error.message }
   if (!data) return { ok: false, error: 'That site no longer exists.' }
+  if (data.logo_path === undefined) {
+    console.error('[logo] monitored_sites.logo_path is missing — round-10 migration not applied')
+    return { ok: false, error: LOGO_NEEDS_MIGRATION }
+  }
   return { ok: true, row: data }
 }
 
@@ -445,7 +447,7 @@ export async function uploadSiteLogoAction(formData: FormData): Promise<LogoResu
 
   revalidateSites(row.slug)
   revalidatePath('/tv')
-  return { ok: true, ...siteLogoOf({ logo_path: path, logo_mono: row.logo_mono }) }
+  return { ok: true, ...siteLogoOf({ ...row, logo_path: path }) }
 }
 
 export async function removeSiteLogoAction(id: string): Promise<LogoResult> {
@@ -465,7 +467,7 @@ export async function removeSiteLogoAction(id: string): Promise<LogoResult> {
 
   revalidateSites(row.slug)
   revalidatePath('/tv')
-  return { ok: true, url: null, mono: row.logo_mono ?? true }
+  return { ok: true, ...siteLogoOf({ ...row, logo_path: null }) }
 }
 
 export async function setSiteLogoMonoAction(id: string, mono: boolean): Promise<LogoResult> {
@@ -484,5 +486,29 @@ export async function setSiteLogoMonoAction(id: string, mono: boolean): Promise<
 
   revalidateSites(row.slug)
   revalidatePath('/tv')
-  return { ok: true, ...siteLogoOf({ logo_path: row.logo_path, logo_mono: mono === true }) }
+  return { ok: true, ...siteLogoOf({ ...row, logo_mono: mono === true }) }
+}
+
+/** White plate behind the logo (round 11). Same auth and pre-migration pattern as the other logo fields. */
+export async function setSiteLogoPlateAction(id: string, plate: boolean): Promise<LogoResult> {
+  const caller = await authorizeAction({ admin: true })
+  if (!caller) return { ok: false, error: NOT_ALLOWED }
+
+  const loaded = await loadLogoRow(id)
+  if (!loaded.ok) return loaded
+  const { row } = loaded
+  if (row.logo_plate === undefined) {
+    console.error('[logo] monitored_sites.logo_plate is missing — round-11 migration not applied')
+    return { ok: false, error: PLATE_NEEDS_MIGRATION }
+  }
+
+  const { error } = await serviceClient()
+    .from('monitored_sites')
+    .update({ logo_plate: plate === true, updated_at: new Date().toISOString() })
+    .eq('id', row.id)
+  if (error) return { ok: false, error: error.message }
+
+  revalidateSites(row.slug)
+  revalidatePath('/tv')
+  return { ok: true, ...siteLogoOf({ ...row, logo_plate: plate === true }) }
 }

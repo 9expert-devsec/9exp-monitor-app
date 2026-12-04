@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Untracked design handoff material (specs, reference components), not app code.
     "prompts/**",
+    // Vendored third-party source, kept exactly as published (see its header).
+    "src/components/vendor/**",
   ]),
 ]);
 

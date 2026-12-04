@@ -22,8 +22,10 @@ export interface Site {
   created_by: string | null
   /** Object path in the `site-logos` bucket (round 10). Absent before that migration. */
   logo_path?: string | null
-  /** Draw the logo as a white silhouette (round 10; default true). */
+  /** Draw the logo as a white silhouette (round 10). Ignored while logo_plate is on. */
   logo_mono?: boolean
+  /** Draw the logo on a near-white plate (round 11; default true). Absent before that migration → true. */
+  logo_plate?: boolean
 }
 
 /** One dependency reported by a monitored project's /api/health. */

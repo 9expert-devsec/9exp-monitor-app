@@ -8,7 +8,9 @@ import {
   createSiteAction,
   deleteSiteAction,
   removeSiteLogoAction,
+  type LogoResult,
   setSiteLogoMonoAction,
+  setSiteLogoPlateAction,
   testConnectionAction,
   uploadSiteLogoAction,
   updateSiteAction,
@@ -58,7 +60,7 @@ export function SiteDrawer({ sites, logos }: { sites: Site[]; logos: Record<stri
     <DrawerPanel
       key={site?.id ?? 'new'}
       site={site}
-      logo={site ? (logos[site.id] ?? { url: null, mono: true }) : null}
+      logo={site ? (logos[site.id] ?? { url: null, mono: true, plate: true }) : null}
       onClose={close}
     />
   )
@@ -406,11 +408,11 @@ function LogoField({ site, name, initial }: { site: Site; name: string; initial:
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
-  function run(action: () => Promise<{ ok: true; url: string | null; mono: boolean } | { ok: false; error: string }>) {
+  function run(action: () => Promise<LogoResult>) {
     setError(null)
     startTransition(async () => {
       const result = await action()
-      if (result.ok) setLogo({ url: result.url, mono: result.mono })
+      if (result.ok) setLogo({ url: result.url, mono: result.mono, plate: result.plate })
       else setError(result.error)
     })
   }
@@ -434,7 +436,7 @@ function LogoField({ site, name, initial }: { site: Site; name: string; initial:
     <div className="flex flex-col gap-3">
       <span className="text-sm font-medium text-(--text-primary)">Logo</span>
       <div className="flex items-center gap-3 rounded-md bg-(--surface-page) px-4 py-3">
-        <SiteLogoSlot url={logo.url} mono={logo.mono} name={name} size="36px" radius="10px" fontSize="13px" />
+        <SiteLogoSlot url={logo.url} mono={logo.mono} plate={logo.plate} name={name} size="36px" radius="10px" fontSize="13px" />
         <span className="font-heading min-w-0 truncate text-lg font-semibold">{name}</span>
         <span className="ml-auto text-xs text-(--text-muted)">TV preview</span>
       </div>
@@ -459,11 +461,27 @@ function LogoField({ site, name, initial }: { site: Site; name: string; initial:
         <span className="text-xs text-(--text-muted)">PNG, WebP or SVG · max 256 KB</span>
       </div>
       <Switch
+        id="site-logo-plate"
+        label="White plate behind logo"
+        description="Keeps dark or blue logos readable on the navy TV tiles."
+        checked={logo.plate}
+        disabled={pending}
+        onChange={(event) => {
+          const plate = event.target.checked
+          // The preview follows the saved value the action returns (no reload).
+          run(() => setSiteLogoPlateAction(site.id, plate))
+        }}
+      />
+      <Switch
         id="site-logo-mono"
         label="Show as white silhouette"
-        description="Keeps brand colours from competing with status colours. Turn off for a logo that turns into a blob."
+        description={
+          logo.plate
+            ? 'Not available on a white plate'
+            : 'Keeps brand colours from competing with status colours. Turn off for a logo that turns into a blob.'
+        }
         checked={logo.mono}
-        disabled={pending}
+        disabled={pending || logo.plate}
         onChange={(event) => {
           const mono = event.target.checked
           run(() => setSiteLogoMonoAction(site.id, mono))

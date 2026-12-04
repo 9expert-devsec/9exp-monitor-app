@@ -23,6 +23,29 @@
   color: var(--text-primary);
 }
 
+/* ---- optional LetterGlitch background (?bg=glitch) ------------------------------ */
+/* The layer sits under the wall; the wall's own page fill steps back so it shows
+   in the gaps. Every panel is opaque, so text never sits on moving letters. */
+.tv-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--surface-page);
+}
+.tv-root[data-bg='glitch'] {
+  z-index: 1;
+  background: transparent;
+}
+/* The top bar and footer are text on the page itself: give them an opaque
+   backing (a spread shadow, so the layout does not move). */
+.tv-root[data-bg='glitch'] .tv-top,
+.tv-root[data-bg='glitch'] .tv-foot {
+  background: var(--surface-page);
+  box-shadow: 0 0 0 calc(10 * var(--u)) var(--surface-page);
+  border-radius: var(--radius-sm);
+}
+
 .tv-shift {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto auto;
@@ -534,6 +557,8 @@
 /* ---- banner (M11: tone layers crossfade with opacity) ------------------------ */
 .tv-banner {
   position: relative;
+  /* Opaque base under the tone layers, so their crossfade never shows what is behind. */
+  background: var(--surface-card);
   overflow: hidden;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

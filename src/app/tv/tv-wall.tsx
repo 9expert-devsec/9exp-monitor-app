@@ -30,6 +30,7 @@ import { messageFor } from '@/components/site-card'
 import { SiteLogoSlot } from '@/components/site-logo-slot'
 import { StatusDot } from '@/components/status-dot'
 import { StatusHeatmap, type HeatRow } from '@/components/tv/status-heatmap'
+import { TvBackground } from '@/components/tv/tv-background'
 import { hostOf } from '@/lib/format'
 import { CHECKER_NEVER_RAN_MESSAGE, CHECKER_STALLED_MESSAGE, slowPageShortMessage } from '@/lib/messages'
 import { STATUS_COLOR, STATUS_LABEL, STATUS_SOFT, displayStatusOf, isStale } from '@/lib/status'
@@ -101,7 +102,16 @@ function SslPill({ warning, compact = false }: { warning: SslWarning; compact?: 
  * screen when a refresh fails. Ticking values re-render only themselves; all
  * loops are CSS or the Web Animations API.
  */
-export function TvWall({ initial, autoRefresh = true }: { initial: TvData; autoRefresh?: boolean }) {
+export function TvWall({
+  initial,
+  autoRefresh = true,
+  background = null,
+}: {
+  initial: TvData
+  autoRefresh?: boolean
+  /** Optional background layer, from `/tv?bg=glitch`. */
+  background?: 'glitch' | null
+}) {
   const [data, setData] = useState(initial)
   const [connectionLost, setConnectionLost] = useState(false)
   const [flash, setFlash] = useState<Change>(NO_CHANGE)
@@ -330,9 +340,12 @@ export function TvWall({ initial, autoRefresh = true }: { initial: TvData; autoR
 
   return (
     <>
+      {/* Optional background; steps aside (fades out, unmounts) while any site is down or degraded. */}
+      <TvBackground enabled={background === 'glitch'} calm={counts.down === 0 && counts.degraded === 0} />
       <div
         ref={rootRef}
         className={`tv-root ${pointerActive ? '' : 'tv-hide-cursor'}`}
+        data-bg={background ?? undefined}
         onPointerMove={onPointerMove}
       >
         <div ref={shiftRef} className="tv-shift">
@@ -498,7 +511,7 @@ export function TvWall({ initial, autoRefresh = true }: { initial: TvData; autoR
           <Ticker items={data.feed} now={now} />
 
           {/* Footer */}
-          <footer className="flex items-center text-(--text-muted)" style={{ fontSize: u(15), gap: u(20) }}>
+          <footer className="tv-foot flex items-center text-(--text-muted)" style={{ fontSize: u(15), gap: u(20) }}>
             <span className="shrink-0">Sites with issues are always listed first</span>
             <span aria-hidden="true" className="h-px flex-1 bg-(--border-subtle)" />
             <ul className="flex shrink-0 items-center" style={{ gap: u(22) }} aria-label="Legend" data-legend>
@@ -636,7 +649,7 @@ function Tile({
   /** P95 · 24h (null → "—"). */
   p95: number | null
   ssl: SslWarning | null
-  logo: { url: string | null; mono: boolean } | null
+  logo: { url: string | null; mono: boolean; plate: boolean } | null
   flashKey: number
   flashDelay: number
 }) {
@@ -687,6 +700,7 @@ function Tile({
           <SiteLogoSlot
             url={logo?.url ?? null}
             mono={logo?.mono ?? true}
+            plate={logo?.plate ?? true}
             name={site.name}
             size="2.25em"
             radius="0.625em"
@@ -861,6 +875,7 @@ function MobileView({
               <SiteLogoSlot
                 url={data.logos[snapshot.site.id]?.url ?? null}
                 mono={data.logos[snapshot.site.id]?.mono ?? true}
+                plate={data.logos[snapshot.site.id]?.plate ?? true}
                 name={snapshot.site.name}
                 size="24px"
                 radius="7px"
