@@ -13,6 +13,19 @@
  * while the tab is hidden (.tv-paused) and vanish under reduced motion.
  */
 
+/*
+ * /tv-only theme — "E · Indigo" cards and borders on a charcoal page. Scoped to
+ * .tv-theme (the outermost element TvWall renders); :root keeps the app's navy,
+ * so every other page is unchanged.
+ */
+.tv-theme {
+  --surface-page: #0b0c0e;
+  --surface-card: #141530;
+  --surface-raised: #1c1e40;
+  --border-subtle: #2a2c58;
+  --border-strong: #3c3f7a;
+}
+
 .tv-root {
   --u: min(100vw / 1920, 100vh / 1080);
   --rail: calc(400 * var(--u));
@@ -48,10 +61,10 @@
     0 0 4px var(--surface-page);
 }
 
-/* ---- TUNING (temporary, round 12): card hover, only with ?hover=on ------------------- */
+/* ---- card hover ------------------------------------------------------------------ */
 /* Real pointers only — the TV never matches. Issue tiles keep their glow (layered). */
 @media (hover: hover) and (pointer: fine) {
-  .tv-root[data-hover='on'] :is(.tv-tile, .tv-banner, .tv-heat-card, .tv-rail, .tv-ticker) {
+  .tv-root :is(.tv-tile, .tv-banner, .tv-heat-card, .tv-rail, .tv-ticker) {
     outline: 1px solid transparent;
     outline-offset: -1px;
     transition:
@@ -59,18 +72,18 @@
       box-shadow 150ms ease-out,
       outline-color 150ms ease-out;
   }
-  .tv-root[data-hover='on'] :is(.tv-tile, .tv-banner, .tv-heat-card, .tv-rail, .tv-ticker):hover {
+  .tv-root :is(.tv-tile, .tv-banner, .tv-heat-card, .tv-rail, .tv-ticker):hover {
     transform: translateY(-2px);
     box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
     outline-color: rgb(72 176 255 / 0.4);
   }
-  .tv-root[data-hover='on'] .tv-tile[data-status='down']:hover {
+  .tv-root .tv-tile[data-status='down']:hover {
     outline-color: transparent;
     box-shadow:
       0 12px 32px rgb(0 0 0 / 0.45),
       0 0 28px color-mix(in srgb, var(--status-down) 35%, transparent);
   }
-  .tv-root[data-hover='on'] .tv-tile[data-status='degraded']:hover {
+  .tv-root .tv-tile[data-status='degraded']:hover {
     outline-color: transparent;
     box-shadow:
       0 12px 32px rgb(0 0 0 / 0.45),
@@ -78,7 +91,7 @@
   }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
-  .tv-root[data-hover='on'] :is(.tv-tile, .tv-banner, .tv-heat-card, .tv-rail, .tv-ticker):hover {
+  .tv-root :is(.tv-tile, .tv-banner, .tv-heat-card, .tv-rail, .tv-ticker):hover {
     transform: none;
   }
 }

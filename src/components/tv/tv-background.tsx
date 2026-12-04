@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import LetterGlitch from '@/components/vendor/react-bits/letter-glitch'
-import { autoFontSize, glitchColorsOf, TV_TUNING_DEFAULTS, type TvTuning } from '@/lib/tv-tuning'
 
 /**
  * Optional calm background for /tv: React Bits' LetterGlitch (vendored,
@@ -27,27 +26,17 @@ function subscribeReduced(onChange: () => void) {
   return () => query.removeEventListener('change', onChange)
 }
 
-// TUNING (temporary, round 12): viewport width for `bgFont=auto`, recomputed on resize.
-function subscribeResize(onChange: () => void) {
-  window.addEventListener('resize', onChange)
-  return () => window.removeEventListener('resize', onChange)
-}
+/** The chosen look (picked on the real screen, 2026-12-04). */
+const TV_GLITCH = {
+  glitchColors: ['#ffffff', '#48b0ff'],
+  baseOpacity: 0.21,
+  fontSize: 17,
+  glitchAmount: 1,
+  speed: 0.3,
+  centerFade: 0,
+} as const
 
-export function TvBackground({
-  enabled,
-  calm,
-  tuning = TV_TUNING_DEFAULTS,
-  style,
-}: {
-  enabled: boolean
-  calm: boolean
-  // TUNING (temporary, round 12): props passed to LetterGlitch; defaults = round 11b values.
-  tuning?: TvTuning
-  // TUNING (temporary, round 12): carries the `page` colour override.
-  style?: CSSProperties
-}) {
-  const viewportWidth = useSyncExternalStore(subscribeResize, () => window.innerWidth, () => 1920)
-  const fontSize = tuning.bgFont === 'auto' ? autoFontSize(viewportWidth) : tuning.bgFont
+export function TvBackground({ enabled, calm }: { enabled: boolean; calm: boolean }) {
   // Server / hydration: treat as reduced → nothing rendered until the client knows.
   const reduced = useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => true)
   const want = enabled && calm && !reduced
@@ -78,22 +67,22 @@ export function TvBackground({
     <div
       aria-hidden="true"
       className="tv-background"
-      style={{ ...style, opacity: shown ? 1 : 0, transition: `opacity ${FADE_MS}ms ease` }}
+      style={{ opacity: shown ? 1 : 0, transition: `opacity ${FADE_MS}ms ease` }}
     >
       <LetterGlitch
-        glitchColors={glitchColorsOf(tuning)}
+        glitchColors={[...TV_GLITCH.glitchColors]}
         baseColor="#ffffff"
-        baseOpacity={tuning.bgOpacity}
-        glitchAmount={tuning.bgAmount}
-        speed={tuning.bgSpeed}
-        fontSize={fontSize}
+        baseOpacity={TV_GLITCH.baseOpacity}
+        glitchAmount={TV_GLITCH.glitchAmount}
+        speed={TV_GLITCH.speed}
+        fontSize={TV_GLITCH.fontSize}
         flow={0.5}
         density={0.9}
         interactive={false}
         clickEffect="none"
         intro={false}
         edgeFade={0}
-        centerFade={tuning.bgCenter}
+        centerFade={TV_GLITCH.centerFade}
         dpr={1}
         characters="9EXPERTMONITOR!@#$&*()-_+=/[]{};:<>.,012345678"
       />
