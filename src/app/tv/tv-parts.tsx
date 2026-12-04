@@ -147,6 +147,7 @@ export function Countdown({ lastRunAt, variant = 'ring' }: { lastRunAt: string |
   return (
     <div className="flex items-center" style={{ gap: u(12) }}>
       <svg viewBox="0 0 44 44" style={{ width: u(44), height: u(44) }} aria-hidden="true">
+        <circle cx="22" cy="22" r="20" fill="var(--surface-page)" />
         <circle cx="22" cy="22" r="18" fill="none" stroke="var(--surface-raised)" strokeWidth="4" />
         {state?.checking ? (
           <g className="tv-spin">
@@ -486,7 +487,8 @@ export function LivePill({ state, compact = false }: { state: LiveState; compact
       role="status"
       className="inline-flex shrink-0 items-center rounded-pill font-bold tracking-wider"
       style={{
-        background: tone.bg,
+        // Soft tint over an opaque page-colour base, so the pill stays solid over the background letters.
+        background: `linear-gradient(${tone.bg}, ${tone.bg}), var(--surface-page)`,
         color: tone.fg,
         gap: compact ? '0.4rem' : u(10),
         padding: compact ? '0.25rem 0.6rem' : `${u(6)} ${u(14)}`,

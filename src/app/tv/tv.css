@@ -23,9 +23,10 @@
   color: var(--text-primary);
 }
 
-/* ---- optional LetterGlitch background (?bg=glitch) ------------------------------ */
+/* ---- LetterGlitch background (on by default; ?bg=off turns it off) --------------- */
 /* The layer sits under the wall; the wall's own page fill steps back so it shows
-   in the gaps. Every panel is opaque, so text never sits on moving letters. */
+   in every gap. Only panels (banner, tiles, heatmap card, rail / ticker) are
+   opaque; the wall, its grids, the top bar and the footer stay transparent. */
 .tv-background {
   position: fixed;
   inset: 0;
@@ -37,13 +38,14 @@
   z-index: 1;
   background: transparent;
 }
-/* The top bar and footer are text on the page itself: give them an opaque
-   backing (a spread shadow, so the layout does not move). */
+/* Top-bar and footer text sits on the letters: a soft page-coloured halo keeps it
+   readable without a band. The LIVE pill, countdown ring and fullscreen button
+   carry their own small opaque backgrounds. */
 .tv-root[data-bg='glitch'] .tv-top,
 .tv-root[data-bg='glitch'] .tv-foot {
-  background: var(--surface-page);
-  box-shadow: 0 0 0 calc(10 * var(--u)) var(--surface-page);
-  border-radius: var(--radius-sm);
+  text-shadow:
+    0 0 12px var(--surface-page),
+    0 0 4px var(--surface-page);
 }
 
 .tv-shift {

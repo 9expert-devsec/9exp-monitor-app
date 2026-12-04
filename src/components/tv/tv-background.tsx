@@ -8,7 +8,7 @@ import LetterGlitch from '@/components/vendor/react-bits/letter-glitch'
  * Optional calm background for /tv: React Bits' LetterGlitch (vendored,
  * unmodified — see its header for licence terms), wrapped here.
  *
- *  - Only when the page was opened with `?bg=glitch` (`enabled`); off otherwise.
+ *  - On by default for /tv (`enabled`); `?bg=off` turns it off (weak TV boxes).
  *  - Fixed, full-viewport, behind the wall, no pointer events.
  *  - Steps aside when something is wrong: while any site is Down or Degraded
  *    (`calm` false) it fades out over 600 ms and is then unmounted, so the GPU
@@ -62,7 +62,7 @@ export function TvBackground({ enabled, calm }: { enabled: boolean; calm: boolea
       <LetterGlitch
         glitchColors={['#ffffff', '#2486ff']}
         baseColor="#ffffff"
-        baseOpacity={0.06}
+        baseOpacity={0.1}
         glitchAmount={0.1}
         speed={0.3}
         flow={0.5}
@@ -71,7 +71,7 @@ export function TvBackground({ enabled, calm }: { enabled: boolean; calm: boolea
         clickEffect="none"
         intro={false}
         edgeFade={0}
-        centerFade={0.8}
+        centerFade={0.3}
         dpr={1}
         characters="9EXPERTMONITOR!@#$&*()-_+=/[]{};:<>.,012345678"
       />
